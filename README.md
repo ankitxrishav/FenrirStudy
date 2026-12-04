@@ -4,7 +4,7 @@
 
 [![Vercel](https://img.shields.io/badge/Vercel-Deploy-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fenrirstudy.vercel.app/)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-Deploy-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://fenrirstudy.ankitkrpt.workers.dev/)
-[![Android App](https://img.shields.io/badge/Android_APK-Download_v1.3.0-F36B32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ankitxrishav/FenrirStudy-App/releases/latest/download/FenrirStudy-v1.3.0.apk)
+[![Android App](https://img.shields.io/badge/Android_APK-Download_v1.4.0-F36B32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ankitxrishav/FenrirStudy-App/releases/latest/download/FenrirStudy-v1.4.0.apk)
 [![Android Repo](https://img.shields.io/badge/Android_Repo-FenrirStudy--App-24201B?style=for-the-badge&logo=github&logoColor=FFF9EF)](https://github.com/ankitxrishav/FenrirStudy-App)
 [![Netlify](https://img.shields.io/badge/Netlify-Deploy-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)](https://fenrirstudy.netlify.app/)
 [![Next.js](https://img.shields.io/badge/Next.js-Framework-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
@@ -127,6 +127,12 @@ FenrirStudy runs across **Web** and **Android** with real-time Firebase sync for
 - **Latest APK (`v1.4.0`):** [`FenrirStudy-v1.4.0.apk`](https://github.com/ankitxrishav/FenrirStudy-App/releases/latest/download/FenrirStudy-v1.4.0.apk) (`SHA-256: f9e2f9ac2aa6d400fb03f3603d790def41c204c70d6bc0b4ee443d565b36a4ad`)
 - **Web Download Guide:** [fenrirstudy.vercel.app/download](https://fenrirstudy.vercel.app/download)
 - **First-Install Note:** Sideloaded APKs outside Google Play may prompt Play Protect *"App scan recommended — Play Protect hasn't seen this app before"*. Tap **Scan app** so Google scans and remembers the signed APK.
+
+## v1.4.0 Routine, Notifications & Dark Contrast Updates
+
+- **Clean Routine Tab & Legacy Habit Cleanup (`src/hooks/use-habits.ts`)**: Removed automatic starter habit seeding, added a clean Routine guide card, and automatically clears legacy auto-seeded default habits once per account.
+- **Force Ping & Mention Room Alerts (`src/components/app/rooms/standalone-chat.tsx`, `src/app/api/notify/route.ts`)**: Supports `@mentions`, `@everyone`, Force Ping toggles, wake-up Force Pings, and high-priority Android/Web push routing.
+- **Greeting, Study Quotes & Dark Contrast (`src/app/dashboard/page.tsx`, `src/app/globals.css`)**: Replaced static welcome header with time-of-day greetings, random motivational study quotes per launch, improved dark-theme green `--success` contrast (`#4ADE80`), and updated Android companion links to `v1.4.0`.
 
 ## v1.3.0 Deep Analytics & Study Planner Suite
 

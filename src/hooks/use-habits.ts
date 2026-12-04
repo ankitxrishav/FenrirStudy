@@ -88,36 +88,37 @@ export function useHabits(selectedDate: Date) {
   const { data: allHabits, loading: habitsLoading } = useCollection<Habit>(habitsQuery);
   const { data: allLogs, loading: logsLoading } = useCollection<HabitLog>(logsQuery);
 
-  // --- Seed default habits for new users ---
-  const seedDefaultHabits = useCallback(async () => {
-    if (!user || !firestore) return;
-    const defaults: AddHabitInput[] = [
-      { name: 'Deep Work Session', category: 'work', frequencyType: 'daily', weekDays: [], reminderTime: '09:00', startTime: null, endTime: null },
-      { name: 'Stay Hydrated', category: 'health', frequencyType: 'daily', weekDays: [], reminderTime: null, startTime: null, endTime: null },
-      { name: 'Physical Activity', category: 'exercise', frequencyType: 'daily', weekDays: [], reminderTime: null, startTime: null, endTime: null },
-    ];
-
-    for (let i = 0; i < defaults.length; i++) {
-        await addDoc(collection(firestore, 'habits'), {
-            ...defaults[i],
-            userId: user.uid,
-            order: i + 1,
-            createdAt: new Date().toISOString(),
-        });
-    }
-  }, [user, firestore]);
-
   React.useEffect(() => {
-    if (!habitsLoading && allHabits && allHabits.length === 0) {
-        // Only seed if we are sure there are NO habits
-        // Using a flag in localStorage to prevent multiple triggers during sync lag
-        const seedFlag = `seeded_${user?.uid}`;
-        if (typeof window !== 'undefined' && !localStorage.getItem(seedFlag)) {
-            seedDefaultHabits();
-            localStorage.setItem(seedFlag, 'true');
-        }
+    if (!user || !firestore || habitsLoading || logsLoading || !allHabits) return;
+    const cleanedKey = `fenrir_cleaned_legacy_habits_v1_${user.uid}`;
+    if (typeof window !== 'undefined' && localStorage.getItem(cleanedKey)) return;
+
+    const legacy = allHabits.filter((h) => {
+      if (h.frequencyType !== 'daily' || h.startTime || h.endTime) return false;
+      const name = h.name.trim().toLowerCase();
+      return (
+        (name === 'deep work session' && h.category === 'work') ||
+        (name === 'stay hydrated' && h.category === 'health') ||
+        (name === 'physical activity' && h.category === 'exercise')
+      );
+    });
+
+    if (legacy.length === 0) {
+      if (typeof window !== 'undefined') localStorage.setItem(cleanedKey, '1');
+      return;
     }
-  }, [allHabits, habitsLoading, seedDefaultHabits, user?.uid]);
+
+    const legacyIds = new Set(legacy.map((h) => h.id));
+    const orphanLogs = (allLogs ?? []).filter((l) => legacyIds.has(l.habitId));
+    Promise.all([
+      ...legacy.map((h) => deleteDoc(doc(firestore, 'habits', h.id))),
+      ...orphanLogs.map((l) => deleteDoc(doc(firestore, 'habitLogs', l.id))),
+    ])
+      .then(() => {
+        if (typeof window !== 'undefined') localStorage.setItem(cleanedKey, '1');
+      })
+      .catch(() => {});
+  }, [allHabits, allLogs, firestore, habitsLoading, logsLoading, user]);
 
   // --- Derived: habits scheduled for selectedDate ---
   const selectedDateKey = dateKey(selectedDate);

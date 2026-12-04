@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, use } from "react";
+import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useUser, useFirestore, useCollection } from "@/firebase";
 import { useRoom, leaveRoom, sendMessage } from "@/hooks/use-room";
 import { usePresenceSync } from "@/hooks/use-presence-sync";
@@ -112,17 +112,78 @@ export default function RoomPage({ params }: RoomPageProps) {
     try {
       localStorage.setItem(`fenrir_nudge_${roomId}`, JSON.stringify(nextMap));
     } catch {}
-    await sendMessage(
+    const nudgeText = `Wake-up nudge for @${target.displayName || "study partner"} — jump back into focus!`;
+    const messageId = await sendMessage(
       firestore,
       user,
       roomId,
-      `Wake-up nudge for @${target.displayName || "study partner"} — jump back into focus!`
+      nudgeText,
+      undefined,
+      undefined,
+      undefined,
+      [target.userId],
+      true
     );
+    fetch("/api/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roomId,
+        messageId,
+        senderId: user.uid,
+        senderName: user.displayName || "Study Partner",
+        text: nudgeText,
+        mentionedUserIds: [target.userId],
+        forcePing: true,
+      }),
+    }).catch(() => {});
     toast({
       title: `Wake-up nudge sent to ${target.displayName || "partner"}`,
       description: "2-hour cooldown active for this member.",
     });
   };
+
+  const seenMsgIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!user || !room) return;
+    if (seenMsgIdsRef.current === null) {
+      seenMsgIdsRef.current = new Set(messages.map((m) => m.id));
+      return;
+    }
+    const myName = (user.displayName || "").trim().toLowerCase();
+    const myFirst = myName.split(" ")[0] || "";
+    messages.forEach((msg) => {
+      if (seenMsgIdsRef.current!.has(msg.id)) return;
+      seenMsgIdsRef.current!.add(msg.id);
+      if (msg.userId === user.uid || msg.type === "system") return;
+
+      const lower = (msg.text || "").toLowerCase();
+      const mentionedByText =
+        lower.includes("@all") ||
+        lower.includes("@everyone") ||
+        (myName.length > 0 && lower.includes(`@${myName}`)) ||
+        (myFirst.length >= 2 && lower.includes(`@${myFirst}`));
+      const isPingForMe = Boolean(msg.forcePing) || (msg.mentions?.includes(user.uid) ?? false) || mentionedByText;
+      const body = msg.text || (msg.imageUrl ? "Sent a photo" : "New message");
+
+      if (isPingForMe || !chatOpen) {
+        toast({
+          title: isPingForMe ? `Ping from ${msg.displayName}` : `${msg.displayName} in #${room.name}`,
+          description: body,
+        });
+      }
+      if ((isPingForMe || document.hidden || !chatOpen) && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification(
+          isPingForMe ? `Ping · ${msg.displayName} in #${room.name}` : `${msg.displayName} in #${room.name}`,
+          {
+            body,
+            icon: "/icon/icon-192.png",
+            requireInteraction: isPingForMe,
+          }
+        );
+      }
+    });
+  }, [messages, user, room, chatOpen, toast]);
 
   const subjectsQuery = useMemo(
     () =>
@@ -521,6 +582,7 @@ export default function RoomPage({ params }: RoomPageProps) {
                 roomId={roomId}
                 roomName={room.name}
                 messages={messages}
+                members={members}
                 roomOwnerId={room.ownerId}
                 chatTheme={room.chatTheme}
               />

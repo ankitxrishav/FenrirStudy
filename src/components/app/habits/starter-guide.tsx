@@ -11,14 +11,14 @@ export function StarterGuide() {
 
   React.useEffect(() => {
     if (user) {
-      const isDismissed = localStorage.getItem(`guide_dismissed_${user.uid}`);
-      setDismissed(!!isDismissed);
+      const isDismissed = localStorage.getItem(`routine_guide_dismissed_${user.uid}`);
+      setDismissed(isDismissed === "true");
     }
   }, [user]);
 
   const handleDismiss = () => {
     if (user) {
-      localStorage.setItem(`guide_dismissed_${user.uid}`, "true");
+      localStorage.setItem(`routine_guide_dismissed_${user.uid}`, "true");
       setDismissed(true);
     }
   };
@@ -26,7 +26,7 @@ export function StarterGuide() {
   if (dismissed) return null;
 
   return (
-    <Card className="border-line bg-surface rounded-2xl">
+    <Card className="border-line bg-surface rounded-2xl w-full">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start gap-3.5">
           <div className="h-10 w-10 rounded-xl border border-line bg-highlight flex items-center justify-center shrink-0 text-ink">
@@ -34,15 +34,15 @@ export function StarterGuide() {
           </div>
           <div className="flex-1 min-w-0 space-y-2">
             <h3 className="text-sm font-semibold text-ink">
-              Daily Routine Starter Guide
+              How to Build Your Routine
             </h3>
             <p className="text-xs leading-relaxed text-ink-muted">
-              Your schedule starts with sample habits you can edit, reorder, or time-box to specific hours of the day.
+              No habits are added by default. Tap <span className="font-semibold text-ink">Add Habit</span> to create your own daily or weekday rituals, set optional time windows, and track completion streaks.
             </p>
 
             <div className="pt-1 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted border border-line/20 bg-surface-soft px-2.5 py-1 rounded-full">
-                <Pencil className="h-3 w-3" /> Edit or reorder
+                <Pencil className="h-3 w-3" /> Add &amp; reorder habits
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted border border-line/20 bg-surface-soft px-2.5 py-1 rounded-full">
                 <Clock className="h-3 w-3" /> Optional time windows

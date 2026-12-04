@@ -57,17 +57,17 @@ export function useFcm() {
 
         // 5. Setup foreground notification listener
         unsubscribeMessageListener = onMessage(messaging, (payload) => {
-          console.log("Foreground message received:", payload);
           const currentPath = window.location.pathname;
           const roomUrl = `/rooms/${payload.data?.roomId || ""}`;
+          const forcePing = payload.data?.forcePing === "true";
 
-          // Only display system notification if the user is not actively inside the target room chat
-          if (currentPath !== roomUrl) {
-            const title = payload.notification?.title || "New Message";
-            const options = {
-              body: payload.notification?.body || "",
+          if (forcePing || currentPath !== roomUrl || document.hidden) {
+            const title = payload.notification?.title || payload.data?.title || "New Message";
+            const options: NotificationOptions = {
+              body: payload.notification?.body || payload.data?.body || "",
               icon: "/icon/icon-192.png",
               badge: "/icon/icon-192.png",
+              requireInteraction: forcePing,
               data: payload.data,
             };
             if (Notification.permission === "granted") {

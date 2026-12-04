@@ -124,7 +124,7 @@ npm run dev
 FenrirStudy runs across **Web** and **Android** with real-time Firebase sync for study timers, shared rooms, inline chat, subjects, D-Days, to-dos, and routines:
 
 - **Android Repository:** [ankitxrishav/FenrirStudy-App](https://github.com/ankitxrishav/FenrirStudy-App)
-- **Latest APK (`v1.3.0`):** [`FenrirStudy-v1.3.0.apk`](https://github.com/ankitxrishav/FenrirStudy-App/releases/latest/download/FenrirStudy-v1.3.0.apk) (`SHA-256: 5d30d8983e751ebd81615755232491fe3bd7d2a189af26a0e22fab06ba6798a4`)
+- **Latest APK (`v1.4.0`):** [`FenrirStudy-v1.4.0.apk`](https://github.com/ankitxrishav/FenrirStudy-App/releases/latest/download/FenrirStudy-v1.4.0.apk) (`SHA-256: f9e2f9ac2aa6d400fb03f3603d790def41c204c70d6bc0b4ee443d565b36a4ad`)
 - **Web Download Guide:** [fenrirstudy.vercel.app/download](https://fenrirstudy.vercel.app/download)
 - **First-Install Note:** Sideloaded APKs outside Google Play may prompt Play Protect *"App scan recommended — Play Protect hasn't seen this app before"*. Tap **Scan app** so Google scans and remembers the signed APK.
 

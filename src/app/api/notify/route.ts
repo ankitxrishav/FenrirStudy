@@ -35,7 +35,15 @@ if (!getApps().length) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { roomId, senderId, senderName, text } = await req.json();
+    const {
+      roomId,
+      messageId,
+      senderId,
+      senderName,
+      text,
+      mentionedUserIds = [],
+      forcePing = false,
+    } = await req.json();
 
     if (!roomId || !senderId) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -44,7 +52,6 @@ export async function POST(req: NextRequest) {
     const db = getFirestore();
     const messaging = getMessaging();
 
-    // 1. Get room document to find all members
     const roomRef = db.collection("rooms").doc(roomId);
     const roomSnap = await roomRef.get();
 
@@ -56,15 +63,19 @@ export async function POST(req: NextRequest) {
     const memberIds: string[] = roomData?.memberIds || [];
     const roomName = roomData?.name || "Study Room";
 
-    // 2. Filter out the sender
     const recipientIds = memberIds.filter(id => id !== senderId);
 
     if (recipientIds.length === 0) {
       return NextResponse.json({ message: "No other recipients in this room." });
     }
 
-    // 3. Retrieve FCM tokens for each recipient
-    const tokens: string[] = [];
+    const mentionedSet = new Set<string>(
+      Array.isArray(mentionedUserIds) ? mentionedUserIds : []
+    );
+    const isUrgentBroadcast = Boolean(forcePing) || mentionedSet.size > 0;
+
+    const normalTokens: string[] = [];
+    const pingTokens: string[] = [];
     const userDocs = await Promise.all(
       recipientIds.map(id => db.collection("users").doc(id).get())
     );
@@ -73,39 +84,72 @@ export async function POST(req: NextRequest) {
       if (snap.exists) {
         const userData = snap.data();
         const userTokens: string[] = userData?.fcmTokens || [];
+        const isTargetPing = Boolean(forcePing) && mentionedSet.size === 0
+          ? true
+          : mentionedSet.has(snap.id);
         userTokens.forEach(tok => {
-          if (tok && !tokens.includes(tok)) {
-            tokens.push(tok);
+          if (!tok) return;
+          if (isTargetPing) {
+            if (!pingTokens.includes(tok)) pingTokens.push(tok);
+          } else if (!normalTokens.includes(tok)) {
+            normalTokens.push(tok);
           }
         });
       }
     });
 
-    if (tokens.length === 0) {
+    if (normalTokens.length === 0 && pingTokens.length === 0) {
       return NextResponse.json({ message: "No active notification tokens found for recipients." });
     }
 
-    // 4. Send multicast message
-    const message = {
-      notification: {
-        title: `${senderName} in #${roomName}`,
-        body: text,
-      },
-      data: {
-        roomId,
-      },
-      webpush: {
+    const sendBatch = async (batchTokens: string[], urgent: boolean) => {
+      if (batchTokens.length === 0) return { successCount: 0, responses: [] as any[] };
+      const title = urgent
+        ? `Ping · ${senderName} in #${roomName}`
+        : `${senderName} in #${roomName}`;
+      return messaging.sendEachForMulticast({
         notification: {
-          icon: "/icon/icon-192.png",
-          badge: "/icon/icon-192.png",
-          click_action: `${req.nextUrl.origin}/rooms/${roomId}`,
+          title,
+          body: text,
         },
-      },
-      tokens,
+        data: {
+          roomId,
+          messageId: messageId ? String(messageId) : "",
+          title,
+          body: String(text || ""),
+          forcePing: urgent ? "true" : "false",
+          mentionedUserIds: JSON.stringify(Array.from(mentionedSet)),
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: urgent ? "fenrir_room_pings" : "fenrir_room_messages",
+            defaultSound: true,
+            defaultVibrateTimings: true,
+          },
+        },
+        webpush: {
+          headers: urgent ? { Urgency: "high" } : undefined,
+          notification: {
+            icon: "/icon/icon-192.png",
+            badge: "/icon/icon-192.png",
+            requireInteraction: urgent,
+            click_action: `${req.nextUrl.origin}/rooms/${roomId}`,
+          },
+        },
+        tokens: batchTokens,
+      });
     };
 
-    const response = await messaging.sendEachForMulticast(message);
-    console.log(`Successfully sent ${response.successCount} notifications out of ${tokens.length}`);
+    const [pingRes, normalRes] = await Promise.all([
+      sendBatch(pingTokens, true),
+      sendBatch(normalTokens, isUrgentBroadcast && mentionedSet.size === 0),
+    ]);
+
+    const tokens = [...pingTokens, ...normalTokens];
+    const allResponses = [...(pingRes.responses || []), ...(normalRes.responses || [])];
+    const successCount = (pingRes.successCount || 0) + (normalRes.successCount || 0);
+    const response = { successCount, responses: allResponses };
 
     // Clean up dead/unregistered tokens in the background
     const deadTokensByUser: Record<string, string[]> = {};

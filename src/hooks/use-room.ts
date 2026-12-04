@@ -368,8 +368,10 @@ export async function sendMessage(
     text?: string;
     imageUrl?: string;
   },
-  cloudinaryPublicId?: string
-): Promise<void> {
+  cloudinaryPublicId?: string,
+  mentions?: string[],
+  forcePing?: boolean
+): Promise<string> {
   const payload: any = {
     roomId,
     userId: user.uid,
@@ -378,13 +380,16 @@ export async function sendMessage(
     text,
     createdAt: new Date().toISOString(),
     type: 'message',
+    forcePing: Boolean(forcePing),
   };
-  
+
   if (imageUrl) payload.imageUrl = imageUrl;
   if (replyTo) payload.replyTo = replyTo;
   if (cloudinaryPublicId) payload.cloudinaryPublicId = cloudinaryPublicId;
+  if (mentions && mentions.length > 0) payload.mentions = mentions;
 
-  await addDoc(collection(firestore, 'rooms', roomId, 'messages'), payload);
+  const ref = await addDoc(collection(firestore, 'rooms', roomId, 'messages'), payload);
+  return ref.id;
 }
 
 export async function checkAndUpdateCollectiveStreak(

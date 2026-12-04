@@ -21,12 +21,13 @@ import {
   ChevronDown,
   Hash,
   MessageSquare,
+  BellRing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isToday, isYesterday } from "date-fns";
 import { useFirestore, useUser } from "@/firebase";
 import { sendMessage } from "@/hooks/use-room";
-import { RoomMessage } from "@/lib/definitions";
+import { RoomMember, RoomMessage } from "@/lib/definitions";
 import { doc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { CHAT_THEMES, ChatThemeId } from "@/hooks/use-room-theme";
 
@@ -34,6 +35,7 @@ interface StandaloneChatProps {
   roomId: string;
   roomName: string;
   messages: RoomMessage[];
+  members?: RoomMember[];
   roomOwnerId?: string;
   chatTheme?: string;
 }
@@ -51,6 +53,7 @@ export function StandaloneChat({
   roomId,
   roomName,
   messages,
+  members = [],
   roomOwnerId,
   chatTheme: firestoreTheme,
 }: StandaloneChatProps) {
@@ -76,6 +79,10 @@ export function StandaloneChat({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [forcePing, setForcePing] = useState(false);
+  const [selectedMentionIds, setSelectedMentionIds] = useState<string[]>([]);
+
+  const peers = members.filter((m) => m.userId !== user?.uid);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -231,7 +238,23 @@ export function StandaloneChat({
         });
       }
       const messageText = text.trim();
-      await sendMessage(
+      const lower = messageText.toLowerCase();
+      const mentionSet = new Set<string>(selectedMentionIds);
+      if (lower.includes("@everyone") || lower.includes("@all")) {
+        peers.forEach((p) => mentionSet.add(p.userId));
+      } else {
+        peers.forEach((p) => {
+          const full = (p.displayName || "").trim().toLowerCase();
+          const first = full.split(" ")[0] || "";
+          if ((full && lower.includes(`@${full}`)) || (first.length >= 2 && lower.includes(`@${first}`))) {
+            mentionSet.add(p.userId);
+          }
+        });
+      }
+      const mentionedUserIds = Array.from(mentionSet);
+      const isPing = forcePing || mentionedUserIds.length > 0;
+
+      const messageId = await sendMessage(
         firestore,
         user,
         roomId,
@@ -245,11 +268,15 @@ export function StandaloneChat({
             imageUrl: replyingTo.imageUrl,
           }
           : undefined,
-        cloudinaryPublicId
+        cloudinaryPublicId,
+        mentionedUserIds,
+        isPing
       );
       setText("");
       clearAttachment();
       setReplyingTo(null);
+      setSelectedMentionIds([]);
+      setForcePing(false);
       setUploadProgress(0);
 
       fetch("/api/notify", {
@@ -257,9 +284,12 @@ export function StandaloneChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roomId,
+          messageId,
           senderId: user.uid,
           senderName: user.displayName || "Someone",
           text: messageText || (uploadedUrl ? "Sent a photo" : "New message"),
+          mentionedUserIds,
+          forcePing: isPing,
         }),
       }).catch((e) => console.error("FCM broadcast trigger failed:", e));
     } catch {
@@ -382,6 +412,11 @@ export function StandaloneChat({
                       <span className="text-[11px] font-semibold text-ink">
                         {isOwn ? "You" : msg.displayName}
                       </span>
+                      {(msg.forcePing || (user && msg.mentions?.includes(user.uid))) && (
+                        <span className="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-highlight border border-line text-ink font-bold">
+                          PING
+                        </span>
+                      )}
                       <span className="font-mono text-[10px] text-ink-muted">
                         {format(new Date(msg.createdAt), "HH:mm")}
                       </span>
@@ -619,6 +654,68 @@ export function StandaloneChat({
                 )}
               </div>
             )}
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1">
+              <button
+                type="button"
+                onClick={() => setForcePing((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-1 shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors",
+                  forcePing
+                    ? "bg-highlight border-line text-ink font-semibold"
+                    : "bg-surface border-line/25 text-ink-muted hover:text-ink"
+                )}
+              >
+                <BellRing className="h-3 w-3" />
+                <span>{forcePing ? "Force Ping ON" : "Force Ping"}</span>
+              </button>
+
+              {peers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMentionIds(peers.map((p) => p.userId));
+                    setForcePing(true);
+                    if (!text.toLowerCase().includes("@everyone")) {
+                      setText((prev) => (prev.trim() ? `${prev.trim()} @everyone ` : "@everyone "));
+                    }
+                  }}
+                  className="shrink-0 text-[11px] px-2.5 py-1 rounded-full border border-line/25 bg-surface text-ink-muted hover:text-ink transition-colors"
+                >
+                  @everyone
+                </button>
+              )}
+
+              {peers.map((peer) => {
+                const first = (peer.displayName || "Member").trim().split(" ")[0];
+                const picked = selectedMentionIds.includes(peer.userId);
+                return (
+                  <button
+                    key={peer.userId}
+                    type="button"
+                    onClick={() => {
+                      if (picked) {
+                        setSelectedMentionIds((ids) => ids.filter((id) => id !== peer.userId));
+                      } else {
+                        setSelectedMentionIds((ids) => [...ids, peer.userId]);
+                        const tag = `@${first}`;
+                        if (!text.toLowerCase().includes(tag.toLowerCase())) {
+                          setText((prev) => (prev.trim() ? `${prev.trim()} ${tag} ` : `${tag} `));
+                        }
+                      }
+                    }}
+                    className={cn(
+                      "shrink-0 text-[11px] px-2.5 py-1 rounded-full border transition-colors",
+                      picked
+                        ? "bg-clay/20 border-line text-ink font-semibold"
+                        : "bg-surface border-line/25 text-ink-muted hover:text-ink"
+                    )}
+                  >
+                    @{first}
+                  </button>
+                );
+              })}
+            </div>
 
             <div className="flex gap-2 items-end">
               <input

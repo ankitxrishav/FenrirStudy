@@ -59,6 +59,32 @@ function formatDuration(seconds: number) {
   return "0m";
 }
 
+const STUDY_QUOTES = [
+  "Small focused blocks compound into quiet mastery.",
+  "One honest hour beats ten distracted plans.",
+  "Stay in the chair until the timer earns your break.",
+  "Discipline is remembering what you want most right now.",
+  "Clarity comes from finishing, not just planning.",
+  "Protect your attention like it is your rarest resource.",
+  "Begin before you feel ready; momentum follows action.",
+  "Depth over speed. Every unbroken minute counts.",
+  "Win the next 25 minutes and the day takes care of itself.",
+  "Consistency on ordinary days creates extraordinary results.",
+];
+
+function getTimeGreeting(firstName?: string | null) {
+  const hour = new Date().getHours();
+  const base =
+    hour >= 5 && hour < 12
+      ? "Good morning"
+      : hour >= 12 && hour < 17
+        ? "Good afternoon"
+        : hour >= 17 && hour < 21
+          ? "Good evening"
+          : "Good night";
+  return firstName ? `${base}, ${firstName}` : base;
+}
+
 export default function DashboardPage() {
   const { user, loading: userLoading } = useUser();
   const firestore = useFirestore();
@@ -109,6 +135,10 @@ export default function DashboardPage() {
   const { data: allSessions, loading: sessionsLoading } = useCollection<Session>(sessionsQuery);
   const { data: allSubjects } = useCollection<Subject>(subjectsQuery);
 
+  const [sessionQuote] = useState(
+    () => STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)]
+  );
+  const firstName = (userData?.displayName || user?.displayName || "").trim().split(" ")[0] || null;
   const dailyTarget = userData?.settings?.studyTargetHours ?? 2;
   const statsOptions = useMemo(
     () => ({
@@ -175,7 +205,7 @@ export default function DashboardPage() {
 
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-              Study Overview
+              {getTimeGreeting(firstName)}
             </h1>
             <Button
               type="button"
@@ -190,7 +220,7 @@ export default function DashboardPage() {
           </div>
 
           <p className="text-sm text-ink-muted max-w-xl">
-            Today, week, month, focus balance, and study rhythm — all explained clearly at a glance.
+            &ldquo;{sessionQuote}&rdquo;
           </p>
         </div>
 

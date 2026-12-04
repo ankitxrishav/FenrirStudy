@@ -177,8 +177,8 @@ export default function RoutinePage() {
 
       {section === "habits" ? (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <StarterGuide />
+          <StarterGuide />
+          <div className="flex items-center justify-end">
             <Button
               id="add-habit-fab"
               type="button"

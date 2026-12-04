@@ -276,6 +276,8 @@ export type RoomMessage = {
     text?: string;
     imageUrl?: string;
   };
+  mentions?: string[];
+  forcePing?: boolean;
 };
 
 export type RoomChallenge = {

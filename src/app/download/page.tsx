@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  BellRing,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -11,7 +12,10 @@ import {
   Smartphone,
 } from "lucide-react";
 import {
+  ANDROID_APK_FILENAME,
+  ANDROID_APK_SHA256,
   ANDROID_APK_URL,
+  ANDROID_APK_VERSION,
   ANDROID_RELEASES_URL,
   ANDROID_REPO_URL,
 } from "@/components/app/android-download-card";
@@ -26,7 +30,7 @@ export default function DownloadAndroidPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-highlight px-3 py-1 font-mono text-[11px] font-semibold text-ink">
               <Smartphone className="h-3.5 w-3.5" />
-              FENRIRSTUDY ANDROID · v1.4.0
+              FENRIRSTUDY ANDROID · {ANDROID_APK_VERSION.toUpperCase()}
             </span>
             <span className="font-mono text-xs text-ink-muted">OPEN SOURCE · MIT LICENSE</span>
           </div>
@@ -36,9 +40,9 @@ export default function DownloadAndroidPage() {
               Study seamlessly across Web and Android.
             </h1>
             <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-              Sign in with the same account on your phone and browser. Shared study rooms, live
-              member timers, inline room chat, subjects, daily routines, and streaks sync in
-              real time via Firebase.
+              Local-first SQLite timer storage makes Play, Pause, and Stop instantaneous even
+              offline, while rooms, Force Ping chat alerts, themes, subjects, daily routines,
+              and analytics sync in real time via Firebase.
             </p>
           </div>
 
@@ -49,7 +53,7 @@ export default function DownloadAndroidPage() {
             >
               <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer">
                 <Download className="mr-2 h-4 w-4" />
-                Download Release APK (v1.4.0)
+                Download Release APK ({ANDROID_APK_VERSION})
               </a>
             </Button>
 
@@ -70,14 +74,25 @@ export default function DownloadAndroidPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-line bg-surface rounded-2xl">
           <CardContent className="p-5 space-y-2">
             <RefreshCw className="h-5 w-5 text-clay" />
-            <h2 className="text-base font-bold text-ink">Web + Android Sync</h2>
+            <h2 className="text-base font-bold text-ink">Local-First Timer Sync</h2>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Start a timer on your laptop or join a room chat on Android — state updates live
-              everywhere without manual import/export.
+              Play, pause, and save sessions instantaneously on-device with SQLite, queuing offline
+              updates cleanly to Firebase.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface rounded-2xl">
+          <CardContent className="p-5 space-y-2">
+            <BellRing className="h-5 w-5 text-clay" />
+            <h2 className="text-base font-bold text-ink">Force Ping &amp; Chat Themes</h2>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              High-priority push alerts for @mentions, @everyone, Force Ping messages, and wake
+              nudges, plus selectable chat palettes.
             </p>
           </CardContent>
         </Card>
@@ -87,8 +102,8 @@ export default function DownloadAndroidPage() {
             <ShieldCheck className="h-5 w-5 text-clay" />
             <h2 className="text-base font-bold text-ink">Allowed-Apps Focus Guard</h2>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Block distracting apps only while your study timer is running, using Android Usage
-              Access and Display Over Other Apps.
+              Block distracting apps only while your study timer is running, with Android 13–15
+              Restricted Settings guided unlock.
             </p>
           </CardContent>
         </Card>
@@ -96,10 +111,10 @@ export default function DownloadAndroidPage() {
         <Card className="border-line bg-surface rounded-2xl">
           <CardContent className="p-5 space-y-2">
             <Layers className="h-5 w-5 text-clay" />
-            <h2 className="text-base font-bold text-ink">Home-Screen Widgets</h2>
+            <h2 className="text-base font-bold text-ink">Clean Routines &amp; Widgets</h2>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Pin Today Focus Time, Daily Routine Habits, and Study Room Members directly to your
-              Android home screen.
+              Start with clean habits &amp; subject to-dos synced with Web, plus home-screen
+              widgets for study time and rooms.
             </p>
           </CardContent>
         </Card>
@@ -108,12 +123,12 @@ export default function DownloadAndroidPage() {
       <Card className="border-line bg-surface-soft rounded-2xl">
         <CardContent className="p-6 space-y-3">
           <h2 className="text-sm font-mono uppercase tracking-[0.12em] text-ink font-semibold">
-            Quick Install & Sync Steps
+            Quick Install &amp; Focus Guard Setup
           </h2>
           <div className="space-y-2 text-sm text-ink">
             <p className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
-              <span>1. Download the signed release APK (<code className="font-mono text-xs bg-surface px-1.5 py-0.5 rounded border border-line/30">FenrirStudy-v1.4.0.apk</code>) on Android 8.0+ (API 26+). If Google Play Protect prompts &ldquo;App scan recommended&rdquo; on first sideload, tap <strong>Scan app</strong> so Google verifies the signed binary (SHA-256: <code className="font-mono text-[11px] bg-surface px-1.5 py-0.5 rounded border border-line/30 break-all">f9e2f9ac2aa6d400fb03f3603d790def41c204c70d6bc0b4ee443d565b36a4ad</code>).</span>
+              <span>1. Download the signed release APK (<code className="font-mono text-xs bg-surface px-1.5 py-0.5 rounded border border-line/30">{ANDROID_APK_FILENAME}</code>) on Android 8.0+ (API 26+). If Google Play Protect prompts &ldquo;App scan recommended&rdquo; on first sideload, tap <strong>Scan app</strong> so Google verifies the signed binary (SHA-256: <code className="font-mono text-[11px] bg-surface px-1.5 py-0.5 rounded border border-line/30 break-all">{ANDROID_APK_SHA256}</code>).</span>
             </p>
             <p className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
@@ -127,6 +142,12 @@ export default function DownloadAndroidPage() {
                   FenrirStudy Web
                 </Link>{" "}
                 to sync immediately.
+              </span>
+            </p>
+            <p className="flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
+              <span>
+                4. On Android 13–15, if Usage Access for Focus Guard is restricted after sideloading, tap <strong>Open App Info</strong> inside Focus Guard, open the top-right <strong>⋮</strong> menu, tap <strong>Allow restricted settings</strong>, and then enable Usage Access.
               </span>
             </p>
           </div>
